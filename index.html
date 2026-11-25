@@ -85,15 +85,15 @@
 
   /* faux synth panel */
   .panel{
-    height:120px;margin:14px 14px 0;border-radius:10px;
-    background:linear-gradient(180deg,#232638,#171925);
+    height:150px;margin:14px 14px 0;border-radius:10px;
+    background:linear-gradient(180deg,var(--p1,#232638),var(--p2,#171925));
     border:1px solid var(--line);
     display:flex;align-items:center;justify-content:space-around;padding:0 10px;
     position:relative;overflow:hidden;
   }
   .panel::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--a)}
   .knob{
-    width:34px;height:34px;border-radius:50%;
+    flex:none;width:30px;height:30px;border-radius:50%;
     background:radial-gradient(circle at 35% 30%,#4a4f6b,#20222f);
     border:2px solid #0d0e14;position:relative;
     transform:rotate(var(--r,0deg));transition:transform .6s cubic-bezier(.3,1.4,.5,1);
@@ -106,6 +106,62 @@
   .win:hover .keys b.lit{background:var(--a)}
   .led{position:absolute;right:10px;top:10px;width:7px;height:7px;border-radius:50%;background:#444}
   .win:hover .led{background:var(--a);box-shadow:0 0 8px var(--a)}
+
+  /* ---- tailored synth panels ---- */
+  .ctl{position:absolute;left:12px;right:12px;top:30px;bottom:12px;display:flex;align-items:center;gap:12px}
+  .panel.hasKeys .ctl{bottom:36px}
+  .grp{display:flex;align-items:center;gap:10px;height:100%}
+  .grp.sp{flex:1;justify-content:space-around}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center}
+  .ld{width:5px;height:5px;border-radius:50%;background:#3a3d4d;display:block}
+  .ld.on{background:var(--a);box-shadow:0 0 6px var(--a)}
+  .win:hover .ld.on{box-shadow:0 0 9px var(--a)}
+  .knob.lg{width:40px;height:40px}.knob.sm{width:22px;height:22px}.knob.sm::after{height:7px;top:2px}
+  .pbs{display:flex;flex-direction:column;gap:5px;justify-content:center}
+  .pb{display:block;width:22px;height:8px;border-radius:2px;background:#2b2e40;border:1px solid #0d0e14;box-shadow:inset 0 1px 0 #ffffff14}
+  .pb.on{background:color-mix(in srgb,var(--a) 70%,#222);box-shadow:0 0 6px color-mix(in srgb,var(--a) 60%,transparent)}
+  .pbr{display:flex;gap:5px}.pbr .pb{width:16px}
+  /* faders */
+  .fdr{position:relative;align-self:stretch;width:8px;min-height:40px;border-radius:4px;background:#0a0b10;box-shadow:inset 0 0 0 1px #000,0 0 0 1px #ffffff10;flex:none}
+  .fdr i{position:absolute;left:50%;width:16px;height:9px;margin-left:-8px;top:var(--y);border-radius:2px;background:linear-gradient(#e6e8f2,#a9adc0);border-bottom:2px solid var(--a);transition:top .6s cubic-bezier(.3,1.3,.5,1)}
+  .win:hover .fdr i{top:var(--y2)}
+  .fdr.thin{width:6px}
+  .fdr.thin i{width:13px;margin-left:-6.5px;height:8px}
+  /* drawbars */
+  .db{position:relative;align-self:stretch;width:11px;flex:none;border-radius:2px;background:#07080c;box-shadow:inset 0 0 0 1px #000,0 0 0 1px #ffffff10;overflow:hidden}
+  .db b{position:absolute;left:0;right:0;height:100%;top:calc(var(--y) - 100%);transition:top .6s cubic-bezier(.3,1.3,.5,1);background:linear-gradient(90deg,transparent 38%,#9b9fb2 38% 62%,transparent 62%)}
+  .db b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:15px;border-radius:2px;background:var(--c);box-shadow:inset 0 1px 0 #ffffff55,0 1px 2px #000}
+  .win:hover .db b{top:calc(var(--y2) - 100%)}
+  /* displays */
+  .lcd{position:relative;align-self:stretch;flex:1;min-width:0;border-radius:4px;background:#05100c;border:2px solid #0a0b10;box-shadow:inset 0 0 14px #2fa86b33,0 0 0 1px #ffffff14;overflow:hidden;font:700 8px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#9ff0c4}
+  .lcd::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#0006 1px,transparent 1px),linear-gradient(90deg,#0006 1px,transparent 1px);background-size:3px 3px;pointer-events:none}
+  .lcd .tx{position:absolute;left:6px;top:5px}
+  .lcd .tx::before{content:attr(data-a)}.win:hover .lcd .tx::before{content:attr(data-b)}
+  .alg{position:absolute;left:0;right:0;top:20px;bottom:6px}
+  .op{position:absolute;width:13px;height:13px;border:1.5px solid #9ff0c4;background:#05100c;transition:background .2s,box-shadow .2s}
+  .op.car{border-radius:0}.op.mod{border-radius:50%}
+  .op.fb::after{content:"";position:absolute;right:-6px;top:-6px;width:6px;height:6px;border:1.5px solid #9ff0c4;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+  .alg u{position:absolute;background:#9ff0c4;width:1.5px}
+  .alg u.h{height:1.5px;width:auto}
+  .win:hover .op{animation:opl 1.4s infinite}
+  .win:hover .op:nth-of-type(2){animation-delay:.25s}.win:hover .op:nth-of-type(3){animation-delay:.5s}.win:hover .op:nth-of-type(4){animation-delay:.75s}
+  @keyframes opl{0%,60%,100%{background:#05100c;box-shadow:none}25%{background:#2fa86b;box-shadow:0 0 8px #2fa86b}}
+  .seg{align-self:center;padding:6px 8px;border-radius:4px;background:#14060a;border:2px solid #0a0b10;box-shadow:inset 0 0 8px #000,0 0 0 1px #ffffff14;font:700 21px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#ff5a3c;text-shadow:0 0 8px #ff3a1e99;min-width:64px;text-align:center}
+  .seg::before{content:attr(data-a)}.win:hover .seg::before{content:attr(data-b)}
+  .lcd.vg{flex:1.6;font-size:9px;color:#7ee081;background:#07120a}
+  .lcd.vg .tx{top:7px;font-size:10px}
+  .lcd.vg .tx2{position:absolute;left:6px;bottom:7px;display:flex;gap:3px}
+  .lcd.vg .tx2 i{display:block;width:7px;height:10px;background:#7ee081;opacity:.85;transform-origin:bottom;transform:scaleY(var(--h));transition:transform .5s}
+  .win:hover .lcd.vg .tx2 i{transform:scaleY(var(--h2))}
+  /* vector pad */
+  .vec{position:relative;align-self:center;flex:none;width:84px;height:84px;border-radius:8px;background:radial-gradient(circle at 50% 50%,#2a2e44,#12141d);box-shadow:inset 0 0 0 1px #000,0 0 0 1px #ffffff14;overflow:hidden}
+  .vec::before,.vec::after{content:"";position:absolute;background:#ffffff18}
+  .vec::before{left:50%;top:6px;bottom:6px;width:1px}.vec::after{top:50%;left:6px;right:6px;height:1px}
+  .vec em{position:absolute;font:700 8px/1 ui-monospace,Menlo,monospace;color:#8c92aa;font-style:normal}
+  .vec em:nth-child(1){left:6px;top:5px}.vec em:nth-child(2){right:6px;top:5px}.vec em:nth-child(3){left:6px;bottom:5px}.vec em:nth-child(4){right:6px;bottom:5px}
+  .vec b{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;left:var(--x);top:var(--y);background:radial-gradient(circle at 35% 30%,#fff,var(--a));box-shadow:0 0 10px var(--a);transition:left .7s cubic-bezier(.3,1.3,.5,1),top .7s cubic-bezier(.3,1.3,.5,1);z-index:1}
+  .win:hover .vec b{left:var(--x2);top:var(--y2)}
+  .rail{position:absolute;left:10px;right:10px;bottom:8px;height:4px;border-radius:2px;background:#0a0b10}
 
   .badge{
     position:absolute;top:44px;right:22px;z-index:2;
@@ -214,55 +270,116 @@
    When an editor is ready: add its folder, set href to "folder/index.html" and live: true. */
 const EDITORS = [
   {
-    id: "reface-cs", live: true,
+    id: "reface-cs", kind: "cs", live: true,
     name: "reface CS Editor", maker: "Yamaha",
     href: "reface-cs/index.html", path: "reface-cs/",
     desc: "Editor and librarian for the reface CS virtual analog synth: sliders, morphing between patches, arpeggiator and a 128-patch library.",
     tags: ["Editor", "Librarian", "Web MIDI"], color: "#4cc9f0", keys: true
   },
   {
-    id: "reface-cp", live: true,
+    id: "reface-cp", kind: "cp", live: true,
     name: "reface CP Editor", maker: "Yamaha",
     href: "reface-cp/index.html", path: "reface-cp/",
     desc: "Editor and librarian for the reface CP electric piano: every knob and effect, morphing between patches, arpeggiator and a 128-patch library.",
     tags: ["Editor", "Librarian", "Web MIDI"], color: "#f2b01e", keys: true
   },
   {
-    id: "reface-yc", live: true,
+    id: "reface-yc", kind: "yc", live: true,
     name: "reface YC Editor", maker: "Yamaha",
     href: "reface-yc/index.html", path: "reface-yc/",
     desc: "Editor and librarian for the reface YC combo organ: drawbars, effects, morphing between patches, arpeggiator and a 128-patch library.",
     tags: ["Editor", "Librarian", "Web MIDI"], color: "#ff4036", keys: true
   },
   {
-    id: "reface-dx", live: true,
+    id: "reface-dx", kind: "dx", live: true,
     name: "reface DX Editor", maker: "Yamaha",
     href: "reface-dx/index.html", path: "reface-dx/",
     desc: "Editor and librarian for the reface DX FM synth: algorithm picker, drag-to-edit envelopes, operator controls, morphing, arpeggiator and a 128-patch library.",
     tags: ["Editor", "Librarian", "FM synth", "Beta"], color: "#2fa86b", keys: true
   },
   {
-    id: "microkorg", live: false,
+    id: "microkorg", kind: "mk", live: false,
     name: "microKORG Editor", maker: "Korg",
     href: "soon.html?e=microkorg", path: "soon",
     desc: "Full voice editor for the microKORG: every parameter, patch librarian and morphing over Web MIDI.",
     tags: ["Editor", "Librarian", "Web MIDI"], color: "#ff6b57", keys: true
   },
   {
-    id: "sy22", live: false,
+    id: "sy22", kind: "sy", live: false,
     name: "SY-22 Voice Editor", maker: "Yamaha",
     href: "soon.html?e=sy22", path: "soon",
     desc: "Voice editor for the Yamaha SY-22 vector synth: elements, envelopes and the dynamic vector, from your browser.",
     tags: ["Editor", "Vector synth", "Web MIDI"], color: "#a78bfa", keys: false
   },
   {
-    id: "vg88", live: false,
+    id: "vg88", kind: "vg", live: false,
     name: "VG-88 Editor", maker: "Roland",
     href: "soon.html?e=vg88", path: "soon",
     desc: "Editor for the Roland VG-88 guitar modeling processor: instrument, amp and effects, plus a patch library.",
     tags: ["Editor", "Guitar", "Web MIDI"], color: "#7ee081", keys: false
   }
 ];
+
+/* ---------- tailored panel previews (one layout per instrument) ---------- */
+const TINT = {
+  cs:["#1d2a3a","#141b27"], cp:["#2b2419","#1a1610"], yc:["#2a1a1c","#190f11"],
+  dx:["#232629","#15171a"], mk:["#2c2d33","#1a1b20"], sy:["#262838","#171925"], vg:["#1e2a22","#121a15"]
+};
+const KEYS = (r) => {
+  const pattern = ["w","k","w","k","w","w","k","w","k","w","k","w","w","k","w","k","w","w"];
+  const lit = new Set();   /* always light a few keys on hover, so every card shows it */
+  while (lit.size < 3) lit.add(Math.floor(r() * pattern.length));
+  return `<div class="keys">${pattern.map((p, i) => `<b class="${p==="k"?"k":""} ${lit.has(i)?"lit":""}"></b>`).join("")}</div>`;
+};
+const rot = (r) => Math.round(-130 + r()*260);
+const knob = (r, c="") => `<div class="knob ${c}" style="--r:${rot(r)}deg;--r2:${rot(r)}deg"></div>`;
+const led = (on) => `<span class="ld${on ? " on" : ""}"></span>`;
+const pct = (r, lo=8, hi=72) => Math.round(lo + r()*(hi-lo));
+const fader = (r, c="") => `<div class="fdr ${c}" style="--y:${pct(r)}%;--y2:${pct(r)}%"><i></i></div>`;
+const bar = (r, col) => `<div class="db" style="--c:${col};--y:${pct(r,14,88)}%;--y2:${pct(r,14,88)}%"><b></b></div>`;
+const pills = (n, onIdx) => `<div class="pbs">${Array.from({length:n},(_, i) => `<span class="pb${i===onIdx?" on":""}"></span>`).join("")}</div>`;
+const PANELS = {
+  /* CS: virtual analog, all sliders */
+  cs: (r) => `
+    <div class="grp">${pills(3, 1)}</div>
+    <div class="grp sp">${Array.from({length:10}, () => fader(r)).join("")}</div>
+    <div class="grp">${fader(r)}</div>`,
+  /* CP: knobs with LEDs, type buttons */
+  cp: (r) => `
+    <div class="grp">${pills(4, 2)}</div>
+    <div class="grp sp">${Array.from({length:5}, (_, i) => `<div class="cell">${led(i%2===0)}${knob(r)}</div>`).join("")}</div>`,
+  /* YC: nine drawbars in the classic brown / white / black order, rockers, knobs */
+  yc: (r) => `
+    <div class="grp" style="flex-direction:column;justify-content:center;gap:8px">${knob(r,"sm")}<div class="pbr"><span class="pb on"></span><span class="pb"></span></div><div class="pbr"><span class="pb"></span><span class="pb on"></span></div></div>
+    <div class="grp sp">${["#7a4a2a","#7a4a2a","#eceef6","#eceef6","#15161c","#eceef6","#15161c","#15161c","#eceef6"].map(c => bar(r, c)).join("")}</div>
+    <div class="grp" style="flex-direction:column;gap:8px">${knob(r,"sm")}${knob(r,"sm")}</div>`,
+  /* DX: operator faders, pixel LCD with an algorithm drawing */
+  dx: (r) => `
+    <div class="grp sp" style="flex:none;gap:7px">${Array.from({length:4}, () => fader(r,"thin")).join("")}</div>
+    <div class="lcd"><span class="tx" data-a="ALG 05  OP1" data-b="ALG 05  OP3"></span>
+      <div class="alg">
+        <span class="op mod" style="left:24%;top:38%"></span><span class="op car" style="left:24%;top:0%"></span>
+        <span class="op mod fb" style="left:62%;top:38%"></span><span class="op car" style="left:62%;top:0%"></span>
+        <u style="left:calc(24% + 6px);top:calc(13px);height:calc(38% - 13px)"></u>
+        <u style="left:calc(62% + 6px);top:calc(13px);height:calc(38% - 13px)"></u>
+      </div></div>
+    <div class="grp" style="flex-direction:column;gap:8px">${knob(r,"sm")}${knob(r,"sm")}</div>`,
+  /* microKORG: big knobs and a red LED readout */
+  mk: (r) => `
+    <div class="seg" data-a="A.11" data-b="b.36"></div>
+    <div class="grp sp">${knob(r,"lg")}${knob(r)}${knob(r)}${knob(r)}</div>
+    <div class="grp">${pills(4, 0)}</div>`,
+  /* SY-22: vector pad, faders and knobs */
+  sy: (r) => `
+    <div class="vec"><em>A</em><em>B</em><em>C</em><em>D</em><b style="--x:${pct(r,25,75)}%;--y:${pct(r,25,75)}%;--x2:${pct(r,20,80)}%;--y2:${pct(r,20,80)}%"></b></div>
+    <div class="grp sp">${fader(r)}${fader(r)}${fader(r)}${knob(r)}${knob(r)}</div>`,
+  /* VG-88: patch display with a level meter, knobs, footswitch-style buttons */
+  vg: (r) => `
+    <div class="lcd vg"><span class="tx" data-a="PATCH 07  CLEAN" data-b="PATCH 08  CRUNCH"></span>
+      <span class="tx2">${Array.from({length:12}, () => `<i style="--h:${(pct(r,10,90)/100).toFixed(2)};--h2:${(pct(r,10,90)/100).toFixed(2)}"></i>`).join("")}</span></div>
+    <div class="grp sp">${knob(r)}${knob(r)}${knob(r)}</div>
+    <div class="grp">${pills(3, 1)}</div>`
+};
 
 /* ---------- build cards ---------- */
 const grid = document.getElementById("grid");
@@ -274,21 +391,14 @@ EDITORS.forEach((e, idx) => {
   a.className = "win" + (e.live ? "" : " soon");
   a.href = e.href;
   a.style.setProperty("--a", e.color);
+  const T = TINT[e.kind]; if (T) { a.style.setProperty("--p1", T[0]); a.style.setProperty("--p2", T[1]); }
 
-  const knobs = Array.from({length: 5}, () =>
-    `<div class="knob" style="--r:${Math.round(-130 + r()*260)}deg;--r2:${Math.round(-130 + r()*260)}deg"></div>`
-  ).join("");
-
-  let keys = "";
-  if (e.keys) {
-    const pattern = ["w","k","w","k","w","w","k","w","k","w","k","w","w","k","w","k","w","w"];
-    keys = `<div class="keys">${pattern.map(p => `<b class="${p==="k"?"k":""} ${r()>.8?"lit":""}"></b>`).join("")}</div>`;
-  }
+  const panel = PANELS[e.kind](r);
 
   a.innerHTML = `
     <div class="bar"><i></i><i></i><i></i><span>${e.path}</span></div>
     <span class="badge${e.live ? " live" : ""}">${e.live ? "Available now" : "Coming soon"}</span>
-    <div class="panel"><div class="led"></div>${knobs}${keys}</div>
+    <div class="panel${e.keys ? " hasKeys" : ""}"><div class="led"></div><div class="ctl">${panel}</div>${e.keys ? KEYS(r) : ""}</div>
     <div class="body">
       <div class="maker">${e.maker}</div>
       <h3>${e.name}</h3>

@@ -384,7 +384,7 @@ body.wide .egw canvas{height:var(--trh,calc(132px*var(--k)*1.55));width:calc(170
         <path d="M164 9V43M164 9H178C192 9 200 17 200 26C200 35 192 43 178 43H164"/>
         <path d="M216 9L256 43M256 9L216 43"/>
       </svg>
-      <span class="bmeta"><b>EDITOR</b><button type="button" class="ver" id="ver" aria-expanded="false" aria-controls="about">v0.7</button></span>
+      <span class="bmeta"><b>EDITOR</b><button type="button" class="ver" id="ver" aria-expanded="false" aria-controls="about">v0.8</button></span>
       <div class="about" id="about" role="dialog" aria-label="About this editor" hidden>
         <h3>QUICK SETUP</h3>
         <ol>
@@ -394,7 +394,7 @@ body.wide .egw canvas{height:var(--trh,calc(132px*var(--k)*1.55));width:calc(170
         </ol>
         <h3>IN BRIEF</h3>
         <ul>
-          <li><strong>Library:</strong> 128 slots on 4 pages, stored in this browser (Export to back up; drop a .json or .syx to import). Double-click a slot to name it, right-click for a colour, drag to reorder (Alt/Option copies). Select a slot and press <strong>S</strong> to save into it, <strong>C</strong> or <strong>Delete</strong> to clear. Arrow keys walk the library; Shift+click or Shift+arrows selects several slots (Clear removes them all). Ctrl/Cmd+Z undoes, add Shift to redo.</li>
+          <li><strong>Library:</strong> 128 slots on 4 pages, stored in this browser (Export to back up; drop a .json or .syx to import). Double-click a slot to name it, right-click for a colour, drag to reorder (Alt/Option copies). Select a slot and press <strong>S</strong> to save into it, <strong>C</strong> or <strong>Delete</strong> to clear. Arrow keys walk the library; Shift+click or Shift+arrows selects a block of the grid (like a rectangle between two slots), Ctrl/Cmd+click picks slots one by one, Ctrl/Cmd+A selects the page. Drag any selected slot to move the whole selection (Alt/Option copies), and the landing slots preview as you hover. With several selected, Random re-rolls each patch on its own and Clear removes them all. Ctrl/Cmd+Z undoes, add Shift to redo.</li>
           <li><strong>Share:</strong> The share button next to the dice copies a link to the selected patches (or to the current sound). Anyone who opens it can add them to their own library. Nothing is uploaded; the patches live inside the link.</li>
           <li><strong>Morph:</strong> press MORPH, click a patch for A and another for B, then slide to blend. Switches and selectors change at the halfway point.</li>
           <li><strong>Keyboard:</strong> your computer keys play too (Z&hellip; row and Q&hellip; row, like a piano; <strong>[</strong> and <strong>]</strong> shift the octave, <strong>Space</strong> is the sustain pedal). With PC KEYS on, save is <strong>Ctrl/Cmd+S</strong> and Delete / Backspace still clears. The two wheels send pitch bend (springs back) and mod wheel (CC1); VEL sets the note velocity; PANIC silences stuck notes.</li>
@@ -1331,7 +1331,7 @@ $('conn').onclick=function(){connect(false)};
 $('inSel').onchange=$('outSel').onchange=function(){userPick=true;if(acc)bind(true)};
 
 /* ---------- Library ---------- */
-var LIB=load(),sel=0,dragFrom=-1,page=0,PG=32,ms={},anc=0;  /* ms: extra selected slots (Shift), anc: where a Shift range starts */  /* 128 slots, shown 32 per page */
+var LIB=load(),sel=0,dragFrom=-1,page=0,PG=32,ms={},anc=0,dragSet=null,overEls=[];  /* ms: extra selected slots (Shift), anc: where a Shift range starts */  /* 128 slots, shown 32 per page */
 var mSel=null,mSeq=false,pa=null,mA=null,mB=null,mT=0,mAnim=0;  /* morph: patch being picked ('A' / 'B' / none), true when picking A then B from MORPH, pending A, A, B, slider position */
 /* undo / redo (Ctrl or Cmd + Z, add Shift to redo): snapshots of the sound and the library */
 var undoS=[],redoS=[],lastTag=null,lastT=0;
@@ -1378,8 +1378,91 @@ function dupSlot(a,b){
   pushUndo();
   LIB[b]=copy(LIB[a]);ms={};sel=anc=b;persist();slots();
 }
+/* the library as a grid: row / column of a slot as laid out on screen (pages stack, so rows keep counting across pages) */
+function gridPos(i){var c=slotCols(),rpp=Math.ceil(PG/c),p=Math.floor(i/PG),k=i-p*PG;return{r:p*rpp+Math.floor(k/c),c:k%c}}
+function gridAt(r,col){var c=slotCols(),rpp=Math.ceil(PG/c),p=Math.floor(r/rpp),k=(r-p*rpp)*c+col;if(r<0||col<0||col>=c||k>=PG)return-1;var i=p*PG+k;return i<LIB.length?i:-1}
+/* every slot inside the rectangle spanned by two slots, as {index:true} */
+function rectSet(a,b){
+  var A=gridPos(a),B=gridPos(b),o={};
+  for(var r=Math.min(A.r,B.r);r<=Math.max(A.r,B.r);r++)for(var k=Math.min(A.c,B.c);k<=Math.max(A.c,B.c);k++){var x=gridAt(r,k);if(x>=0)o[x]=true}
+  return o;
+}
+/* the whole selection as {index:true}, always including the active slot */
+function selSet(){var o={};for(var k in ms)if(ms[k])o[k]=true;o[sel]=true;return o}
+/* Ctrl/Cmd+click adds or removes one slot without touching the others; Ctrl/Cmd+Shift+click adds the range from the last click */
+function toggleSel(i,range){
+  var set=selSet();
+  if(range){var rs=rectSet(anc,i);for(var j in rs)set[j]=true;sel=i}
+  else if(set[i]){
+    if(Object.keys(set).length<2)return;  /* keep at least one slot selected */
+    delete set[i];
+    if(sel===i){var r=Object.keys(set).map(Number);sel=r[r.length-1]}
+  }else{set[i]=true;sel=i}
+  ms=set;anc=i;markSel();showMsg(Object.keys(set).length+' SELECTED');
+}
+/* where a dragged selection would land if dropped on slot i, or null when it doesn't fit */
+function dropTargets(i){
+  var l=Object.keys(dragSet).map(Number).filter(function(j){return LIB[j]}).sort(function(x,y){return x-y}),off=i-dragFrom,T=l.map(function(j){return j+off});
+  if(T[0]<0||T[T.length-1]>=LIB.length)return null;
+  return{l:l,T:T,off:off};
+}
+/* live preview while dragging: the target slots light up and show the names of the patches that would land there */
+function clearOver(){
+  overEls.forEach(function(x){x.c.className=x.cn;if(x.st===null)x.c.removeAttribute('style');else x.c.setAttribute('style',x.st);x.sp.textContent=x.tx});
+  overEls=[];
+}
+function paintOver(tg){
+  clearOver();if(!tg.off)return;
+  var box=$('slots');
+  tg.T.forEach(function(t,k){
+    var c=box.children[t-page*PG];if(!c||t<page*PG||t>=page*PG+PG)return;
+    var sp=c.querySelector('span'),p=LIB[tg.l[k]];if(!sp)return;
+    overEls.push({c:c,sp:sp,cn:c.className,st:c.getAttribute('style'),tx:sp.textContent});
+    c.classList.remove('empty','col');c.classList.add('over');
+    if(p.c){c.classList.add('col');c.style.setProperty('--sc',p.c)}else c.style.removeProperty('--sc');
+    sp.textContent=p.n;
+  });
+}
+/* the drag picture: all selected patches laid out like on the grid, with the grabbed one under the pointer */
+function dragGhost(e,d,a){
+  if(!e.dataTransfer.setDragImage)return;
+  var l=Object.keys(dragSet).map(Number).filter(function(j){return LIB[j]}),P=l.map(gridPos),
+      r0=Math.min.apply(0,P.map(function(p){return p.r})),c0=Math.min.apply(0,P.map(function(p){return p.c})),
+      r1=Math.max.apply(0,P.map(function(p){return p.r})),c1=Math.max.apply(0,P.map(function(p){return p.c})),
+      rc=d.getBoundingClientRect(),w=rc.width,h=rc.height,gap=parseFloat(getComputedStyle($('slots')).columnGap)||6,
+      g=el('div'),A=gridPos(a);
+  g.style.cssText='position:fixed;left:-3000px;top:0;pointer-events:none;width:'+((c1-c0+1)*(w+gap)-gap)+'px;height:'+((r1-r0+1)*(h+gap)-gap)+'px';
+  l.forEach(function(j,k){
+    var s=LIB[j],q=el('div','slot'+(s.c?' col':'')+(j===a?' on':' ms')),b=el('b'),sp=el('span');
+    if(s.c)q.style.setProperty('--sc',s.c);
+    q.style.cssText+=';position:absolute;left:'+((P[k].c-c0)*(w+gap))+'px;top:'+((P[k].r-r0)*(h+gap))+'px;width:'+w+'px;height:'+h+'px;box-sizing:border-box';
+    b.textContent=j+1;sp.textContent=s.n;q.appendChild(b);q.appendChild(sp);g.appendChild(q);
+  });
+  document.body.appendChild(g);
+  e.dataTransfer.setDragImage(g,(A.c-c0)*(w+gap)+e.clientX-rc.left,(A.r-r0)*(h+gap)+e.clientY-rc.top);
+  setTimeout(function(){g.remove()},0);
+}
+/* drop a multi-selection: every patch keeps its distance from the dragged one. l = filled selected slots (sorted), a = the slot that was grabbed, off = drop slot minus a.
+   Move: patches already sitting on the targets go to the slots the batch left behind. Alt/Option: copies replace whatever is on the targets. */
+function batchDrop(l,a,off,dup){
+  if(!off)return;
+  var T=l.map(function(j){return j+off});
+  if(T[0]<0||T[T.length-1]>=LIB.length){showMsg("DOESN'T FIT");return}
+  pushUndo();
+  var old=LIB.slice(),inM={},inT={};
+  l.forEach(function(j){inM[j]=1});T.forEach(function(t){inT[t]=1});
+  if(dup){l.forEach(function(j,k){LIB[T[k]]=copy(old[j])})}
+  else{
+    var disp=T.filter(function(t){return!inM[t]}),vac=l.filter(function(j){return!inT[j]});
+    l.forEach(function(j,k){LIB[T[k]]=old[j]});
+    disp.forEach(function(t,k){LIB[vac[k]]=old[t]});
+  }
+  var o={};T.forEach(function(t){o[t]=true});
+  var k=l.indexOf(a);sel=anc=k>=0?T[k]:T[T.length-1];ms=o;
+  persist();slots();showMsg((dup?'COPIED ':'MOVED ')+l.length);
+}
 function endDrag(){
-  dragFrom=-1;document.body.classList.remove('sorting');
+  clearOver();dragFrom=-1;dragSet=null;document.body.classList.remove('sorting');
   var box=$('slots');box.classList.remove('sorting');
   [].forEach.call(box.children,function(c){c.classList.remove('drag','over')});
 }
@@ -1407,7 +1490,7 @@ function rename(i,d){
 }
 function slotTip(s){return [s.a?'by '+s.a:'',s.d||''].filter(Boolean).join('\n')}
 function slots(){
-  hideTip();
+  hideTip();overEls=[];
   var box=$('slots'),n=0;box.innerHTML='';
   LIB.slice(page*PG,page*PG+PG).forEach(function(s,j){
     var i=page*PG+j;
@@ -1424,6 +1507,7 @@ function slots(){
     d.onclick=function(e){
       if(mSel&&!LIB[i])return;  /* while picking A / B only filled slots count */
       if(mSel==='B'){morphPick(LIB[i]);return}  /* B is only assigned: the sound stays as it is */
+      if(e&&(e.metaKey||e.ctrlKey)&&!mSel){toggleSel(i,e.shiftKey);return}  /* Ctrl/Cmd+click: pick slots one by one */
       if(e&&e.shiftKey&&!mSel){goTo(i,true);return}  /* Shift+click: select the range from the last plain click */
       if(LIB[i])pushUndo();ms={};anc=i;sel=i;markSel();if(LIB[i]){applyAll(LIB[i].p,true);setBase(LIB[i].p);showName(LIB[i].n.toUpperCase())}
       if(mSel==='A')morphPick(LIB[i]);
@@ -1432,22 +1516,30 @@ function slots(){
     if(s){
       d.draggable=true;
       d.addEventListener('dragstart',function(e){
-        dragFrom=i;
+        dragFrom=i;var st=selSet();dragSet=(st[i]&&Object.keys(st).filter(function(k){return LIB[k]}).length>1)?st:null;  /* grabbing a selected patch drags the whole selection */
         e.dataTransfer.effectAllowed='copyMove';
         try{e.dataTransfer.setData('application/x-reface-slot',String(i))}catch(x){}
-        setTimeout(function(){d.classList.add('drag');box.classList.add('sorting');document.body.classList.add('sorting')},0);
+        if(dragSet)dragGhost(e,d,i);
+        setTimeout(function(){[].forEach.call(box.children,function(c,j){if(dragSet?dragSet[j+page*PG]:c===d)c.classList.add('drag')});box.classList.add('sorting');document.body.classList.add('sorting')},0);
       });
       d.addEventListener('dragend',endDrag);
     }
     d.addEventListener('dragover',function(e){
       if(dragFrom<0)return;
+      if(dragSet){  /* a selection is being dragged: preview all its landing slots, refuse the drop when it would run off the library */
+        var tg=dropTargets(i);
+        if(!tg){clearOver();e.dataTransfer.dropEffect='none';return}
+        e.preventDefault();e.dataTransfer.dropEffect=e.altKey?'copy':'move';paintOver(tg);return;
+      }
       e.preventDefault();e.dataTransfer.dropEffect=e.altKey?'copy':'move';d.classList.add('over');
     });
-    d.addEventListener('dragleave',function(){d.classList.remove('over')});
+    d.addEventListener('dragleave',function(){d.classList.remove('over');if(dragSet)clearOver()});
     d.addEventListener('drop',function(e){
       if(dragFrom<0)return;
       e.preventDefault();
-      var a=dragFrom,dup=e.altKey;endDrag();
+      var a=dragFrom,dup=e.altKey,set=dragSet;endDrag();
+      var l=set?Object.keys(set).map(Number).filter(function(j){return LIB[j]}).sort(function(x,y){return x-y}):[];
+      if(l.length>1){batchDrop(l,a,i-a,dup);return}  /* several patches selected: move / copy them together */
       if(dup)dupSlot(a,i);else moveSlot(a,i);  /* Option (Mac) / Alt (Windows) held = duplicate */
     });
     box.appendChild(d);
@@ -1637,7 +1729,7 @@ window.addEventListener('scroll',closePal,true);
 window.addEventListener('resize',closePal);
 function flash(id,cls){var b=$(id);clearTimeout(b._t);b.classList.add(cls);b._t=setTimeout(function(){b.classList.remove(cls)},700)}
 function doSave(){pushUndo();LIB[sel]={n:(LIB[sel]&&LIB[sel].n)||('Patch '+(sel+1)),p:copy(S),c:LIB[sel]&&LIB[sel].c||undefined,a:LIB[sel]&&LIB[sel].a||undefined,d:LIB[sel]&&LIB[sel].d||undefined};persist();setBase(S);slots();flash('bSave','ok')}
-function selList(){var a=Object.keys(ms).map(Number);if(a.indexOf(sel)<0)a.push(sel);return a.filter(function(i){return LIB[i]})}
+function selList(){return Object.keys(selSet()).map(Number).filter(function(i){return LIB[i]}).sort(function(x,y){return x-y})}
 function doClear(){var l=selList();if(!l.length)return;pushUndo();l.forEach(function(i){LIB[i]=null});persist();slots();flash('bDel','bad')}  /* the colour goes with the patch */
 $('bSave').onclick=doSave;
 $('bDel').onclick=doClear;
@@ -1670,9 +1762,9 @@ function goTo(i,extend){
   i=Math.max(0,Math.min(LIB.length-1,i));
   var np=Math.floor(i/PG),moved=np!==page;
   if(extend){
-    var lo=Math.min(anc,i),hi=Math.max(anc,i);ms={};for(var j=lo;j<=hi;j++)ms[j]=true;sel=i;
+    ms=rectSet(anc,i);sel=i;  /* Shift selects the block of the grid between the start slot and this one */
     if(moved)setPage(np);else markSel();
-    showMsg((hi-lo+1)+' SELECTED');return;
+    showMsg(Object.keys(ms).length+' SELECTED');return;
   }
   ms={};anc=i;
   if(LIB[i])pushUndo('nav');
@@ -1686,9 +1778,23 @@ document.addEventListener('keydown',function(e){
   var t=e.target;
   if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable||(t.closest&&t.closest('.mtrack'))))return;
   if(mSel||!pal.hidden||document.querySelector('.ddmenu:not([hidden])'))return;
-  e.preventDefault();goTo(sel+d,e.shiftKey);
+  e.preventDefault();
+  var tg=Math.max(0,Math.min(LIB.length-1,sel+d));
+  if(e.shiftKey&&(d===1||d===-1)&&gridPos(tg).r!==gridPos(sel).r)return;  /* Shift+left/right stops at the edge of its row */
+  goTo(tg,e.shiftKey);
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&Object.keys(ms).length>1){ms={};anc=sel;markSel()}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&Object.keys(selSet()).length>1){ms={};anc=sel;markSel()}});
+/* Ctrl/Cmd+A selects every patch on this page */
+document.addEventListener('keydown',function(e){
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||String(e.key).toLowerCase()!=='a')return;
+  var t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;
+  if(mSel||!pal.hidden)return;
+  e.preventDefault();var o={};
+  for(var j=page*PG;j<page*PG+PG;j++)if(LIB[j])o[j]=true;
+  if(!Object.keys(o).length)return;
+  if(!o[sel])sel=+Object.keys(o)[0];
+  ms=o;anc=sel;markSel();showMsg(Object.keys(o).length+' SELECTED');
+});
 $('bInit').onclick=function(){pushUndo();var p=copy(INIT);applyAll(p,true);setBase(p);showName('INIT PATCH')};
 $('bRev').onclick=function(){if(!isDirty())return;pushUndo();applyAll(BASE,true);showMsg('REVERTED')};
 $('bUndo').onclick=function(){stepHistory(undoS,redoS)};
@@ -1705,7 +1811,7 @@ function rndPatch(base){
   return p;
 }
 $('bRand').onclick=function(){
-  var l=Object.keys(ms).filter(function(k){return ms[k]}).map(Number);if(l.indexOf(sel)<0)l.push(sel);l.sort(function(a,b){return a-b});
+  var l=Object.keys(selSet()).map(Number).sort(function(a,b){return a-b});
   if(l.length>1){  /* several slots selected: filled ones are re-rolled in place, empty ones are created as INIT with random values (Ctrl/Cmd+Z undoes) */
     pushUndo();
     l.forEach(function(i){if(LIB[i])LIB[i].p=rndPatch(LIB[i].p);else LIB[i]={n:'INIT',p:rndPatch(S)}});

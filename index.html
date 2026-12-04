@@ -267,6 +267,7 @@
 /* ============ EDIT THIS LIST ============
    live: true  -> opens the real editor at href
    live: false -> shows "Coming soon" and opens soon.html (a non-working preview)
+   experimental: true -> badge reads "Experimental" (use with live: true)
    When an editor is ready: add its folder, set href to "folder/index.html" and live: true. */
 const EDITORS = [
   {
@@ -312,11 +313,11 @@ const EDITORS = [
     tags: ["Editor", "Vector synth", "Web MIDI"], color: "#a78bfa", keys: false
   },
   {
-    id: "vg88", kind: "vg", live: false,
+    id: "vg88", kind: "vg", live: true, experimental: true,
     name: "VG-88 Editor", maker: "Roland",
-    href: "soon.html?e=vg88", path: "soon",
+    href: "vg88/index.html", path: "vg88/",
     desc: "Editor for the Roland VG-88 guitar modeling processor: instrument, amp and effects, plus a patch library.",
-    tags: ["Editor", "Guitar", "Web MIDI"], color: "#7ee081", keys: false
+    tags: ["Editor", "Guitar", "Web MIDI", "Experimental"], color: "#7ee081", keys: false
   }
 ];
 
@@ -397,7 +398,7 @@ EDITORS.forEach((e, idx) => {
 
   a.innerHTML = `
     <div class="bar"><i></i><i></i><i></i><span>${e.path}</span></div>
-    <span class="badge${e.live ? " live" : ""}">${e.live ? "Available now" : "Coming soon"}</span>
+    <span class="badge${e.live ? " live" : ""}">${e.experimental ? "Experimental" : e.live ? "Available now" : "Coming soon"}</span>
     <div class="panel${e.keys ? " hasKeys" : ""}"><div class="led"></div><div class="ctl">${panel}</div>${e.keys ? KEYS(r) : ""}</div>
     <div class="body">
       <div class="maker">${e.maker}</div>

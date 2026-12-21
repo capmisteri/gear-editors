@@ -771,7 +771,7 @@ $('conn').onclick=function(){connect(false)};
 $('inSel').onchange=$('outSel').onchange=function(){userPick=true;if(acc)bind(true)};
 
 /* ---------- Library ---------- */
-var LIB=load(),sel=0,dragFrom=-1,page=0,PG=32,ms={},anc=0,dragSet=null,overEls=[];  /* ms: extra selected slots (Shift), anc: where a Shift range starts */  /* 128 slots, shown 32 per page */
+var LIB=load(),sel=0,dragFrom=-1,page=0,PMQ=window.matchMedia('(max-width:700px) and (pointer:coarse)'),PG=PMQ.matches?16:32,ms={},anc=0,dragSet=null,overEls=[];  /* ms: extra selected slots (Shift), anc: where a Shift range starts */  /* 128 slots, shown 32 per page (16 on phones) */
 var mSel=null,mSeq=false,pa=null,mA=null,mB=null,mT=0,mAnim=0;  /* morph: patch being picked ('A' / 'B' / none), true when picking A then B from MORPH, pending A, A, B, slider position */
 /* undo / redo (Ctrl or Cmd + Z, add Shift to redo): snapshots of the sound and the library */
 var undoS=[],redoS=[],lastTag=null,lastT=0;
@@ -985,6 +985,7 @@ function updLine(){var c=LIB[sel]&&LIB[sel].c;if(c)$('lcdBox').style.setProperty
 function setPage(p){var n=LIB.length/PG;page=Math.max(0,Math.min(n-1,p));slots()}
 $('pgL').onclick=function(){setPage(page-1)};
 $('pgR').onclick=function(){setPage(page+1)};
+PMQ.addEventListener('change',function(){PG=PMQ.matches?16:32;page=Math.floor(sel/PG);slots()});
 /* a dragged patch held over a page arrow turns the page after a short pause */
 [['pgL',-1],['pgR',1]].forEach(function(x){
   var b=$(x[0]),T=null;
@@ -1622,6 +1623,254 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);  /* w
 applyAll(INIT,false);slots();updMorph();layout();drawKeys();
 connect(true);  /* look for a Reface CS straight away
    (the browser asks for MIDI / SysEx permission the first time) */
+})();
+</script>
+<!-- ================= PHONE LAYOUT (only below 700px; desktop is untouched) ================= -->
+<style id="phoneCss">
+.ph-only{display:none}
+@media(max-width:700px) and (pointer:coarse){
+ html,body.ph{height:100%;overflow:hidden;overscroll-behavior:none}
+ body.ph .app{display:flex;flex-direction:column;gap:8px;height:100vh;height:100dvh;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+ body.ph button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ body.ph .ph-only{display:flex}
+ body.ph .ph-off{display:none!important}
+
+ /* header: one slim row + the patch name */
+ body.ph .head{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"title midi" "lcd lcd";gap:6px 8px;flex:none;position:relative;z-index:50}
+ body.ph .logo{height:26px}
+ body.ph .bmeta{flex-direction:row;align-items:center;gap:6px}
+ body.ph .bmeta b{display:none}
+ body.ph .midi{justify-self:end}
+ body.ph .mbox{position:absolute;right:0;top:44px;z-index:45;display:none;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+ body.ph .mbox.open{display:flex}
+ body.ph .mbox select{width:104px;height:40px}
+ body.ph #conn{height:40px}
+ body.ph #phMidi{height:36px;align-items:center;gap:7px;border-radius:999px;padding:0 14px}
+ body.ph .lcd{min-height:54px;padding:6px 10px}
+ body.ph .lcd #lcdMain{font-size:38px}
+ body.ph .lcd.param #lcdMain{font-size:17px}
+
+ /* pages */
+ body.ph .ph-page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ body.ph .editor{overflow:hidden;position:relative}
+ body.ph .ph-fit .synth{position:absolute;left:0;top:0;transform-origin:0 0;flex-wrap:wrap;justify-content:center;align-content:space-evenly;gap:6px;padding:6px}
+ body.ph .ph-fit .synth .sec{padding:6px 8px 8px}
+ body.ph .ph-fit .synth .sec h2{margin-bottom:6px}
+ body.ph .ph-fit .synth .ctl{gap:8px}
+ body.ph .ph-fit .synth:not(.cp) .tr,body.ph .ph-fit .synth:not(.cp) .sel{height:var(--phtr,130px)}
+ body.ph .ph-fit .synth:not(.cp) .opt{height:20px}
+
+ /* library: grid scrolls, actions stay under the thumb */
+ body.ph .lib.dropbox{display:flex;flex-direction:column;overflow:visible;padding:8px}
+ body.ph .lib.dropbox h2{margin:0 0 6px}
+ body.ph .lib.dropbox .tools{display:none}
+ body.ph .slots{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(58px,1fr);align-content:stretch;padding:2px}
+ body.ph .slot span{font-size:15px}
+ body.ph .slot{-webkit-touch-callout:none;touch-action:manipulation}
+ body.ph #phBar{flex-direction:column;gap:6px;padding-top:8px}
+ body.ph .ph-row{display:flex;gap:6px}
+ body.ph .ph-row>button,body.ph .ph-row>.dd{flex:1;min-width:0}
+ body.ph .ph-row button{height:46px;width:100%;padding:0 2px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+ body.ph .ph-row .pgn{flex:1;align-self:center;font-size:13px}
+ body.ph .ph-row svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ body.ph #bShare circle{fill:currentColor;stroke:none}
+ body.ph #phBar .ddmenu{top:auto;bottom:calc(100% + 4px);left:auto;right:0;min-width:170px}
+ body.ph #phBar .ddmenu button{justify-content:flex-start;padding:0 12px}
+ body.ph button.ok{background:#1e7a3e;border-color:#3bd16f;color:#fff}
+ body.ph button.bad{background:#8a2420;border-color:#ff5a4f;color:#fff}
+
+ /* perform */
+ body.ph #phPerf{flex-direction:column;gap:8px}
+ body.ph #phPerf>*{flex:none}
+ body.ph #phPerf .morph{height:auto;width:100%;padding:8px 10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;gap:10px}
+ body.ph #phPerf .mtop{height:42px}
+ body.ph #phPerf .mbtn{width:100%;height:42px;font-size:13px;border-color:var(--line);border-radius:6px}
+ body.ph #phPerf .mbtn.on{border-color:var(--acc)}
+ body.ph #phPerf .mrow2{display:grid;grid-template-columns:1fr 1fr;height:auto;gap:10px 8px}
+ body.ph #phPerf .mtrack{grid-column:1/-1;grid-row:1;height:72px}
+ body.ph #phPerf .mtrack:before{height:12px;margin-top:-6px}
+ body.ph #phPerf .mcap{width:64px;height:60px;margin-top:-30px;left:calc(var(--t,0) * (100% - 64px))}
+ body.ph #phPerf .mab{height:52px;border:1px solid var(--line);border-radius:6px;padding:0 12px;justify-content:center;gap:10px}
+ body.ph #phPerf .mab small{max-width:110px;font-size:13px}
+ body.ph #phPerf .ph-row button{height:56px;font-size:14px}
+ body.ph #phPerf #bRand{flex:none;height:56px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:.14em;border-color:var(--acc)}
+ body.ph #bRand svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}
+ body.ph #bRand svg circle{fill:currentColor;stroke:none}
+ body.ph #bRand:after{content:"RANDOMIZE"}
+ body.ph #phPerf .arp{margin:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+ body.ph #phPerf .arp:before{content:"ARPEGGIATOR";grid-column:1/-1;font-size:10px;font-weight:600;letter-spacing:.16em;color:var(--mute)}
+ body.ph #phPerf .arp>*{grid-column:span 2;min-width:0}
+ body.ph #phPerf .arp>:nth-child(-n+4){grid-column:span 3}
+ body.ph #phPerf .arp>label.bpm{grid-column:1/-1;gap:12px;font-size:11px}
+ body.ph #phPerf .arp button,body.ph #phPerf .arp input{width:100%;height:50px;justify-content:center;font-size:14px}
+ body.ph #phPerf .arp .dd>button{flex-direction:column;gap:1px;line-height:1.15;white-space:nowrap;overflow:hidden;padding:2px}
+ body.ph #phPerf .arp .dd>button>span{display:none}
+ body.ph #phPerf .arp label.bpm input{flex:1;height:44px;text-align:center}
+ @media(max-height:740px){
+  body.ph #phPerf{gap:6px}
+  body.ph #phPerf .morph{padding:6px 8px 8px;gap:6px}
+  body.ph #phPerf .mtop,body.ph #phPerf .mbtn{height:32px}
+  body.ph #phPerf .mrow2{gap:6px}
+  body.ph #phPerf .mtrack{height:52px}
+  body.ph #phPerf .mcap{height:44px;margin-top:-22px}
+  body.ph #phPerf .mab{height:40px}
+  body.ph #phPerf #bRand,body.ph #phPerf .ph-row button{height:44px}
+  body.ph #phPerf .arp{gap:5px;padding:7px}
+  body.ph #phPerf .arp button{height:40px}
+  body.ph #phPerf .arp label.bpm input{height:34px}
+ }
+ /* tab bar (the on-screen keyboard is left out on phones) */
+ body.ph .app>.lib:not(.dropbox){display:none}
+ body.ph #phTabs{flex:none;gap:6px}
+ body.ph #phTabs button{flex:1;height:52px;font-size:13px;font-weight:700;letter-spacing:.06em;background:var(--panel)}
+ body.ph #phTabs button.on{background:color-mix(in srgb,var(--acc) 24%,#1d1f22);border-color:var(--acc)}
+ /* the site links bar must not cover the MIDI and settings buttons (Ko-fi stays in the version popup) */
+ body.ph .nbb{left:8px;top:8px}
+ body.ph .nbb a.k{display:none}
+ body.ph .ph-dx~#phPerf{gap:6px}
+ body.ph .ph-dx~#phPerf .ph-row button{height:46px}
+ @media(max-height:740px){body.ph .ph-dx~#phPerf .ph-row button{height:36px}body.ph .ph-dx~#phPerf .mtrack{height:44px}body.ph .ph-dx~#phPerf .mcap{height:38px;margin-top:-19px}body.ph .ph-dx~#phPerf .arp button{height:37px}}
+ /* DX: screen, its buttons and the operators fill the Edit tab */
+ body.ph .editor.ph-dx{display:flex;flex-direction:column;gap:8px;--z:min(3px,calc((100vw - 48px) / 128))}
+ body.ph .ph-dx .dxp{flex:1;min-height:0;flex-direction:column;justify-content:space-evenly;gap:8px;padding:10px}
+ body.ph .ph-dx .scr{order:-1}
+ body.ph .ph-dx .fmb{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+ body.ph .ph-dx .fmb .tg{width:100%;height:clamp(36px,7vh,56px);font-size:14px}
+ body.ph .ph-dx .opbar{margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+ body.ph .ph-dx .opbar small,body.ph .ph-dx .opbar .solo{display:none}
+ body.ph .ph-dx .opbar button{min-width:0;height:48px;padding:0}
+ /* DX full operator editor: scrolls, but never off the sides */
+ body.ph .synth.edit{padding:56px 8px 24px;gap:8px;overflow-x:hidden}
+ body.ph .synth.edit .sec{max-width:100%;min-width:0}
+ body.ph .synth.edit .ctl{flex-wrap:wrap;justify-content:center}
+ body.ph .synth.edit .algp{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+ body.ph .synth.edit .alg{width:100%;height:58px}
+ body.ph .synth.edit .egw canvas{max-width:100%}
+ body.ph .edbar{left:8px;right:104px}
+ body.ph .edbar .elcd{min-width:0;flex:1}
+ body.ph .edbar .hint{display:none}
+ body.ph .edclose{right:8px}
+}
+</style>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},q=function(s){return document.querySelector(s)},
+    mq=window.matchMedia('(max-width:700px) and (pointer:coarse)'),moved=[],tab='lib',back=null;
+function mk(tag,cls,id,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(id)e.id=id;if(txt)e.textContent=txt;if(tag==='button')e.type='button';return e}
+function btn(txt,fn){var b=mk('button','','',txt);b.onclick=function(e){e.stopPropagation();fn(e)};return b}
+function row(box){var r=mk('div','ph-row');box.appendChild(r);return r}
+function move(node,to){var mark=document.createComment('ph');node.parentNode.insertBefore(mark,node);to.appendChild(node);moved.push([node,mark])}
+function key(o){o.bubbles=true;o.cancelable=true;document.dispatchEvent(new KeyboardEvent('keydown',o))}
+
+var dx=!!$('dxp'),app=q('.app'),editor=q('.editor'),lib=q('.lib.dropbox'),mbox=q('.mbox'),
+    bar=mk('div','ph-only','phBar'),perf=mk('div','ph-only ph-page','phPerf'),tabs=mk('nav','ph-only','phTabs'),
+    midiB=mk('button','ph-only','phMidi'),dot=mk('span','dot'),file=mk('input','','');
+file.type='file';file.accept='.json,.syx';file.hidden=true;document.body.appendChild(file);
+midiB.appendChild(dot);midiB.appendChild(document.createTextNode('MIDI'));
+function syncDot(){dot.className=$('dot').className}
+new MutationObserver(syncDot).observe($('dot'),{attributes:true});syncDot();
+midiB.onclick=function(e){e.stopPropagation();mbox.classList.toggle('open')};
+document.addEventListener('pointerdown',function(e){if(!mbox.contains(e.target)&&!midiB.contains(e.target))mbox.classList.remove('open')});
+
+/* act on the selected slot: touch screens have no right-click */
+function onSel(type){
+  var c=q('#slots .slot.on');if(!c)return;
+  var r=c.getBoundingClientRect();
+  c.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,clientX:r.left,clientY:r.bottom}));
+}
+file.onchange=function(){
+  if(!file.files[0])return;
+  var dt=new DataTransfer();dt.items.add(file.files[0]);
+  lib.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
+  file.value='';
+};
+
+/* scale the synth so every module is visible at once, then give spare height to the faders */
+function fit(){
+  var sy=$('synth');
+  if(dx||!document.body.classList.contains('ph')||tab!=='edit'){return}
+  var plate=sy.querySelector('.plate'),max=plate?1.4:1;
+  if(plate){sy.classList.add('cp');sy.style.minHeight='0';sy.style.setProperty('--k','1')}
+  var W=editor.clientWidth,H=editor.clientHeight,z,tr,best=0,btr=104;
+  if(!W||!H)return;
+  function tall(){sy.style.width=(W/z)+'px';sy.style.height='auto';return sy.offsetHeight*z}
+  function wide(){return [].some.call(sy.querySelectorAll('.sec'),function(e){return e.offsetWidth>sy.clientWidth-10})||sy.scrollWidth*z>W+1||[].some.call(sy.querySelectorAll('.sec,.plate'),function(e){return e.scrollWidth>e.clientWidth+1})}
+  function set(h){tr=h;sy.style.setProperty('--phtr',h+'px')}
+  /* try several fader heights and keep the one that lets the panel be drawn largest */
+  [104,112,120,130].forEach(function(h){set(h);for(z=max;z>.4&&(tall()>H||wide());z-=.01){}if(z>=best-.005){best=z;btr=h}});
+  z=best;set(btr);
+  while(!plate&&tr<180){set(tr+2);if(tall()>H){set(tr-2);break}}
+  tall();sy.style.height=(H/z)+'px';sy.style.transform='scale('+z+')';
+}
+function unfit(){var sy=$('synth');sy.style.width=sy.style.height=sy.style.transform=sy.style.minHeight='';sy.classList.remove('cp');sy.style.removeProperty('--phtr')}
+window.addEventListener('resize',fit);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+
+editor.classList.add(dx?'ph-dx':'ph-fit');
+
+function show(t){
+  tab=t;
+  lib.classList.toggle('ph-off',t!=='lib');perf.classList.toggle('ph-off',t!=='perf');editor.classList.toggle('ph-off',t!=='edit');
+  [].forEach.call(tabs.children,function(b){b.classList.toggle('on',b.dataset.t===t)});
+  fit();
+}
+
+function enter(){
+  document.body.classList.add('ph');
+  move($('gear').parentNode,q('.midi'));
+  q('.midi').insertBefore(midiB,q('.midi .setwrap'));
+  app.appendChild(perf);
+  editor.classList.add('ph-page');lib.classList.add('ph-page');
+  lib.appendChild(bar);
+
+  /* library action bar */
+  var r1=row(bar);move($('pgL'),r1);move($('pgn'),r1);move($('pgR'),r1);if($('bShare'))move($('bShare'),r1);
+  var imp=btn('Import',function(){file.click()});r1.appendChild(imp);
+  move($('bExp').parentNode,r1);
+  var r2=row(bar);move($('bSave'),r2);
+  r2.appendChild(btn('Name',function(){onSel('dblclick')}));
+  r2.appendChild(btn('Color',function(){onSel('contextmenu')}));
+  move($('bDel'),r2);
+
+  /* perform page */
+  move($('morph'),perf);
+  move($('bRand'),perf);
+  var p2=row(perf);
+  if(dx){move($('bUndo'),p2);move($('bRedo'),p2);move($('bRev'),p2);p2=row(perf)}
+  else p2.appendChild(btn('Undo',function(){key({key:'z',ctrlKey:true})}));
+  move($('bReset'),p2);move($('bInit'),p2);
+  p2.appendChild(btn('Save',function(){$('bSave').click()}));
+  move($('arp'),perf);
+
+  app.appendChild(tabs);
+  $('ver').textContent='v1.15';
+  show(tab);
+}
+function leave(){
+  document.body.classList.remove('ph');
+  unfit();$('ver').textContent='v1.14';
+  while(moved.length){var m=moved.pop();m[1].parentNode.replaceChild(m[0],m[1])}
+  [bar,perf,tabs,midiB].forEach(function(e){e.remove()});
+  bar.textContent='';perf.textContent='';
+  [editor,lib].forEach(function(e){e.classList.remove('ph-off','ph-page')});
+  mbox.classList.remove('open');
+}
+
+[['lib','LIBRARY'],['perf','PERFORM'],['edit','EDIT']].forEach(function(x){
+  var b=mk('button','','',x[1]);b.dataset.t=x[0];b.onclick=function(){back=null;show(x[0])};tabs.appendChild(b);
+});
+
+/* Morph asks for a patch: jump to the library to pick it, then come back */
+new MutationObserver(function(){
+  if(!document.body.classList.contains('ph'))return;
+  var picking=!!q('#morph .mab.blink');
+  if(picking&&tab==='perf'){back='perf';show('lib')}
+  else if(!picking&&back){var t=back;back=null;show(t)}
+}).observe($('morph'),{subtree:true,attributes:true,attributeFilter:['class']});
+
+function apply(){var on=document.body.classList.contains('ph');if(mq.matches&&!on)enter();else if(!mq.matches&&on)leave();window.dispatchEvent(new Event('resize'))}
+mq.addEventListener('change',apply);
+apply();
 })();
 </script>
 <style id="nbbCss">
